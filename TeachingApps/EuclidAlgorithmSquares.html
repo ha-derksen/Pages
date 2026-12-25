@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Euclid’s algorithm</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f2;color:#192c40;font:15px Arial,sans-serif}
+main{width:min(1120px,94%);margin:36px auto}
+header,#inputs,footer,.bar,.controls,h1,label,button{display:flex;align-items:center;gap:12px}
+header,.bar,footer{justify-content:space-between;flex-wrap:wrap}
+h1{font:normal clamp(30px,4vw,46px) Georgia;letter-spacing:-1.6px;margin:0}
+p{color:#546574;line-height:1.5;margin:9px 0}
+header{margin-bottom:24px}
+input,button{font:inherit;color:inherit;border:1px solid #ccd3d7;background:white;border-radius:9px;height:42px;padding:0 14px}
+label{font:italic 22px Georgia;gap:7px}
+input{font:17px Arial;width:80px;padding:0 9px}
+button{cursor:pointer;font-weight:600;justify-content:center;gap:7px}
+button:hover:enabled{filter:brightness(.94)}
+button:disabled{opacity:.36;cursor:default}
+.primary{background:#203952;color:white;border-color:#203952}
+section,aside{background:white;border:1px solid #d8dddf;border-radius:17px;overflow:hidden;box-shadow:0 3px 6px #21313e06}
+article{display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:20px}
+section,aside{display:flex;flex-direction:column}
+.bar,footer{padding:18px 22px}
+.bar{border-bottom:1px solid #e4e7e8;min-height:61px}
+h2{font-size:17px;margin:0}
+small{font-size:14px;color:#546574}
+#plot{display:block;flex:none;width:100%;height:clamp(395px,37vw,475px);background:radial-gradient(#dfe5e9 .85px,transparent 1px) center/16px 16px}
+footer{border-top:1px solid #e4e7e8;gap:8px}
+.controls{gap:6px}
+.controls button{padding:0 11px}
+#play{min-width:105px}
+#steps{padding:12px;max-height:420px;overflow:auto}
+.row{width:100%;justify-content:start;border:1px solid transparent;height:auto;min-height:54px;font:21px Georgia;text-align:left;gap:16px;padding:8px 10px;overflow-wrap:anywhere}
+.row:hover,.row[aria-current=true]{background:#f4f6f8;border-color:#dbe1e5}
+.row b{display:grid;place-items:center;min-width:30px;height:30px;border-radius:7px;font:600 14px Arial}
+.future{opacity:.5}
+#note{margin:auto 18px 18px;padding:18px;background:#eef4fa;border-radius:11px}
+#note strong{font:23px Georgia}
+#note p{font-size:14px;margin-bottom:0}
+#hint{text-align:center;font-size:14px;margin:20px auto}
+@media(max-width:800px){article{grid-template-columns:1fr}main{margin:24px auto}#plot{min-height:0;flex:none;height:70vw}footer,.bar{padding:13px}#inputs{gap:8px}input{width:68px}#steps{max-height:320px}.row{min-height:44px}footer small{font-size:12px}}
+html{scrollbar-gutter:stable}
+#error:not(:empty){margin:-10px 0 16px;color:#aa3027}
+#inputs{flex-wrap:wrap}
+#progress{white-space:nowrap;font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
+#note{flex:none;height:145px;overflow:auto;overflow-wrap:anywhere}
+#steps{min-height:0;flex:1;max-height:none}
+aside .bar{flex:none}
+@media(min-width:801px){aside{contain:size;min-height:0}}
+@media(max-width:800px){#steps{flex:none;height:260px}#note{height:162px}}
+@media(max-width:410px){footer{justify-content:center}#progress{width:100%;text-align:center}}
+</style>
+<main>
+<header><div><h1><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="23" height="38" rx="3" fill="#75ace9"/><rect x="26" y="1" width="13" height="21" rx="2" fill="#ffa575"/><rect x="26" y="24" width="13" height="15" rx="2" fill="#5dc4a9"/></svg>Euclid’s algorithm</h1>
+<p>Find the greatest common divisor by tiling a rectangle with squares.</p></div>
+<div id="inputs" role="group" aria-label="Rectangle dimensions"><label>m<input id="m" value="42" required inputmode="numeric" pattern="[0-9]+"></label>
+<label>n<input id="n" value="26" required inputmode="numeric" pattern="[0-9]+"></label>
+</div></header>
+<div id="error" role="alert"></div>
+<article><section>
+<div class="bar"><h2>Rectangle tiling</h2><small id="dimensions"></small></div>
+<svg id="plot" role="img" aria-label="Rectangle divided into squares"></svg>
+<footer><div class="controls">
+<button id="reset" aria-label="Reset" title="Reset"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v6h6M3 9a7 7 0 1 1 1 5"/></svg></button>
+<button id="prev" aria-label="Previous step" title="Previous step">◀︎</button>
+<button id="play" class="primary"></button>
+<button id="next" aria-label="Next step" title="Next step">▶︎</button></div>
+<small id="progress"></small></footer></section>
+<aside><div class="bar"><h2>Division steps</h2><small id="count"></small></div>
+<div id="steps"></div><div id="note" aria-live="polite"></div></aside></article>
+<p id="hint">Select a division to see its squares. Each remainder becomes the next divisor.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const colors=['#98c5fa','#ffb389','#83d9bc','#c3aff5','#ffdb79','#f79db0'];
+let M,N,steps,k,timer;
+function divide(m,n){
+  const result=[];
+  let x=0,y=0,horizontal=true;
+  while(n){
+    const r=m%n,q=(m-r)/n;
+    result.push({m,n,q,r,x,y,horizontal});
+    if(horizontal)x+=m-r;
+    else y+=m-r;
+    horizontal=!horizontal;
+    [m,n]=[n,r];
+  }
+  return result;
+}
+function draw(){
+  const svg=$('plot'),W=svg.clientWidth,H=svg.clientHeight;
+  const s=Math.min((W-86)/M,(H-84)/N);
+  const w=M*s,h=N*s,X=(W-w)/2+12,Y=(H-h)/2+12;
+  function label(x,y,t,size=15,rotate=0){
+    return '<text transform="translate('+x+' '+y+') rotate('+rotate+')" text-anchor="middle" dy=".35em" fill="#19334d" font-family="Georgia" font-size="'+size+'">'+t+'</text>';
+  }
+  let html='<g transform="translate('+X+' '+Y+')"><rect width="'+w+'" height="'+h+'" fill="#eef1f4"/>';
+  for(let i=0;i<k;i++){
+    const {x,y,n,q,horizontal}=steps[i],d=n*s;
+    const color=colors[i%colors.length];
+    html+='<g transform="translate('+x*s+' '+y*s+')">';
+    if(d<2){
+      html+='<rect width="'+(horizontal?q*d:d)+'" height="'+(horizontal?d:q*d)+'" fill="'+color+'"/>';
+    }else for(let j=0;j<q;j++){
+      const a=horizontal?j*d:0,b=horizontal?0:j*d;
+      html+='<rect x="'+a+'" y="'+b+'" width="'+d+'" height="'+d+'" fill="'+color+'" stroke="#253a50" stroke-width="1.35"><title>'+n+' × '+n+'</title></rect>';
+      const size=Math.min(32,d*.41,d/(String(n).length*.7+0.5));
+      if(size>=10)html+=label(a+d/2,b+d/2,n,size);
+    }
+    html+='</g>';
+  }
+  html+='<rect width="'+w+'" height="'+h+'" fill="none" stroke="#253a50" stroke-width="1.6"/>';
+  html+='<path stroke="#748596" d="M0 -14v-10 M0 -19H'+w+' M'+w+' -14v-10 M-14 0h-10 M-19 0V'+h+' M-14 '+h+'h-10"/>';
+  const gap=String(M).length*10+14;
+  html+='<rect x="'+((w-gap)/2)+'" y="-30" width="'+gap+'" height="22" fill="white"/>'+label(w/2,-19,M,17);
+  const sideGap=String(N).length*10+14;
+  svg.innerHTML=html+'<rect x="-30" y="'+((h-sideGap)/2)+'" width="22" height="'+sideGap+'" fill="white"/>'+label(-19,h/2,N,17,-90)+'</g>';
+}
+function render(){
+  const done=k===steps.length,t=steps[k-1];
+  $('play').textContent=timer?'Ⅱ Pause':done?'▶︎ Replay':'▶︎ Play';
+  $('prev').disabled=$('reset').disabled=!k&&!timer;
+  $('next').disabled=done;
+  $('progress').textContent='Step '+k+' of '+steps.length;
+  $('dimensions').textContent=M+' × '+N;
+  $('count').textContent=steps.reduce((sum,t)=>sum+t.q,0)+(M===N?' square total':' squares total');
+  [...$('steps').children].forEach((row,i)=>{
+    row.classList.toggle('future',i>=k);
+    row.setAttribute('aria-current',String(i===k-1));
+  });
+  const list=$('steps'),row=list.children[Math.max(0,k-1)];
+  if(row.offsetTop-list.firstChild.offsetTop<list.scrollTop || row.offsetTop-list.firstChild.offsetTop+row.offsetHeight>list.scrollTop+list.clientHeight)
+    list.scrollTop=row.offsetTop-list.firstChild.offsetTop;
+  $('note').innerHTML=done?'<strong>GCD('+M+', '+N+') = '+t.n+'</strong><p>The remainder is zero. The last square’s side length, '+t.n+', is the greatest common divisor.</p>':
+    k?'<strong>Remainder = '+t.r+'</strong><p>Fit '+t.q+' square'+(t.q===1?'':'s')+' of size '+t.n+' × '+t.n+'. The remaining rectangle has sides '+t.r+' and '+t.n+'.</p>':
+    '<strong>Start with '+M+' × '+N+'</strong><p>How many '+N+' × '+N+' squares fit along the longer side?</p>';
+  draw();
+}
+function stop(){clearInterval(timer);timer=null}
+function go(i){stop();k=i;render()}
+function play(){
+  if(timer)return go(k);
+  if(k===steps.length)k=0;
+  if(k===0){go(1);if(steps.length===1)return;}
+  timer=setInterval(()=>{if(++k===steps.length)stop();render()},1400);
+  render();
+}
+function setup(m,n){
+  stop();M=Math.max(m,n);N=Math.min(m,n);
+  steps=divide(M,N);
+  $('steps').replaceChildren(...steps.map(({m,n,q,r},i)=>{
+    const row=document.createElement('button');
+    row.className='row';
+    row.innerHTML='<b style="background:'+colors[i%6]+'">'+(i+1)+'</b><span>'+m+' = '+n+' × '+q+' + '+r+'</span>';
+    row.onclick=()=>go(i+1);
+    return row;
+  }));
+  go(0);
+}
+function readInputs(start){
+  stop();
+  $('error').textContent='';
+  for(const field of [$('m'),$('n')]){
+    const value=field.value.trim();
+    if(!/^[0-9]+$/.test(value)||!Number.isSafeInteger(+value)||+value<1){
+      k=0;
+      render();
+      if(start){
+        $('error').textContent='Enter a positive whole number for '+field.id+' up to 9007199254740991.';
+        field.focus();
+      }
+      return;
+    }
+  }
+  setup(+$('m').value,+$('n').value);
+  if(start)play();
+}
+for(const field of [$('m'),$('n')]){
+  field.addEventListener('input',()=>readInputs(false));
+  field.addEventListener('keydown',event=>{
+    if(event.key==='Enter'){
+      event.preventDefault();
+      readInputs(true);
+    }
+  });
+}
+$('play').onclick=()=>k===0&&!timer?readInputs(true):play();
+$('reset').onclick=()=>go(0);
+$('prev').onclick=()=>go(k-1);
+$('next').onclick=()=>go(k+1);
+setup(42,26);
+go(steps.length);
+new ResizeObserver(draw).observe($('plot'));
+</script></html>

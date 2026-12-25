@@ -1,0 +1,914 @@
+<!doctype html>
+<!-- Self-contained Polygon Symmetries. Upload this file to any static web host, or open it directly in a browser. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#263ca8">
+  <meta name="description" content="Rotate and reflect a regular polygon. See how r, its inverse, and s permute the vertices in two-line notation and disjoint cycles.">
+  <title>Polygon Symmetries</title>
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #17213e;
+  --muted: #576681;
+  --blue: #344ed5;
+  --blue-dark: #263ba8;
+  --blue-light: #edf1ff;
+  --line: #dfe5f1;
+  --amber: #945811;
+  --amber-light: #fff4e3;
+  --background: #f5f7fc;
+  --gap: clamp(14px, 1.5vw, 22px);
+  --pad: clamp(18px, 1.7vw, 26px);
+  --math: Georgia, "Times New Roman", serif;
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body, h1, h2, p { margin: 0; }
+body { color: var(--ink); background: var(--background); line-height: 1.5; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; opacity: .4; }
+button svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 3px solid #8196fa; outline-offset: 3px; }
+i { font-family: var(--math); }
+sup { font-size: .62em; font-style: normal; line-height: 0; }
+h2, form label { font-size: 15px; line-height: 1.4; font-weight: 650; }
+[tabindex="0"] { scrollbar-width: thin; scrollbar-color: #b9c7e0 #f7f9ff; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.noscript { border: 1px solid #e2ae75; padding: 14px; border-radius: 8px; background: var(--amber-light); }
+
+.app-shell { max-width: 1480px; margin: auto; padding: 0 clamp(20px, 4vw, 60px); }
+.masthead, .brand, .group-badge { display: flex; align-items: center; }
+.masthead { min-height: clamp(72px, 10svh, 94px); justify-content: space-between; gap: 14px; }
+.brand { gap: 12px; }
+.brand-mark { width: 39px; height: 39px; color: var(--blue); }
+h1 { font-size: clamp(24px, 2.3vw, 32px); line-height: 1.15; letter-spacing: -.04em; }
+.group-badge { gap: 16px; line-height: 1.25; }
+#group-name { font: 28px/1.1 var(--math); }
+#group-size { font-size: 14px; color: var(--muted); padding: 3px 0 3px 16px; border-left: 1px solid #ccd5e6; }
+.workspace {
+  display: grid;
+  grid-template-columns: clamp(306px, 26vw, 364px) minmax(0, 1fr);
+  grid-template-areas: "controls diagram" "state notation";
+  gap: var(--gap);
+}
+.panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  box-shadow: 0 3px 12px #24376004;
+}
+
+/* Controls */
+.controls { grid-area: controls; padding: var(--pad); display: flex; flex-direction: column; justify-content: center; }
+form { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
+form label i { margin-left: 4px; font-size: 18px; font-weight: 400; }
+.field-help, .input-error { font-size: 13px; line-height: 1.35; }
+.field-help { color: var(--muted); }
+.input-error { grid-column: 1 / -1; color: #aa2d35; }
+.number-field {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  border: 1px solid #cbd5e7;
+  border-radius: 10px;
+  background: #fcfdff;
+  overflow: hidden;
+}
+.number-field:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px #344ed515; }
+.number-field:has([aria-invalid="true"]) { border-color: #c9575b; }
+.number-field input {
+  appearance: textfield;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  outline: none;
+}
+.number-field input::-webkit-inner-spin-button, .number-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.number-field button {
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  min-width: 49px;
+  height: clamp(46px, 6.4svh, 56px);
+  display: grid;
+  place-items: center;
+  outline-offset: -4px;
+}
+.number-field button:enabled:hover { background: var(--blue-light); }
+.action-heading { border-top: 1px solid var(--line); margin: clamp(16px, 2.6svh, 28px) 0 12px; padding-top: clamp(15px, 2.4svh, 25px); }
+.action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.action-button {
+  position: relative;
+  min-height: clamp(92px, 12.8svh, 120px);
+  border-radius: 12px;
+  padding: 6px 0;
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  transition: transform .16s, background .16s;
+}
+.rotate-button { background: var(--blue); color: white; box-shadow: 0 3px 8px #344ed526; }
+.inverse-button { background: var(--blue-light); color: var(--blue-dark); border-color: #ccd7ff; }
+.reflect-button { background: var(--amber-light); color: #835014; border-color: #f0dab9; }
+@media (hover:hover) {
+  .action-button:hover { transform: translateY(-2px); }
+  .rotate-button:hover { background: var(--blue-dark); }
+  .inverse-button:hover { background: #dfe6ff; }
+  .reflect-button:hover { background: #ffeacf; }
+}
+.action-button:active { transform: scale(.97); }
+.action-symbol { font: italic 41px/1.1 var(--math); }
+.action-symbol sup { font-size: .48em; vertical-align: .86em; }
+.action-name { font-size: 13px; font-weight: 600; }
+.action-button svg { display: none; }
+kbd { position: absolute; top: 6px; right: 6px; border: 1px solid currentColor; border-radius: 4px; font-family: inherit; font-size: 10px; font-weight: 500; line-height: 15px; min-width: 16px; opacity: .72; }
+.action-explanations { display: grid; gap: 8px; margin-top: clamp(14px, 2.2svh, 24px); }
+.action-explanations p { display: flex; gap: 9px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.action-explanations i { flex: 0 0 23px; text-align: center; font-size: 20px; line-height: 1; color: var(--blue); }
+.action-explanations p:last-child i { color: var(--amber); }
+.action-explanations strong { font-weight: 600; color: var(--ink); }
+
+/* Diagram */
+.diagram-panel { grid-area: diagram; overflow: hidden; display: flex; flex-direction: column; min-height: clamp(410px, calc(90svh - 270px), 600px); }
+.diagram-toolbar, .diagram-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--pad); }
+.diagram-toolbar { min-height: 52px; border-bottom: 1px solid var(--line); }
+#polygon-name { font-size: 16px; }
+.motion-status { display: flex; align-items: center; gap: 7px; text-align: right; font-size: 13px; color: var(--muted); }
+.motion-status::before { content: ""; background: #7f91ae; width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; }
+.motion-status.active { color: var(--blue); }
+.motion-status.active::before { background: var(--blue); }
+.canvas-viewport {
+  position: relative;
+  min-height: 0;
+  flex: 1 1 0px;
+  overflow: auto;
+  background-color: #fcfdff;
+  background-image: radial-gradient(#d4ddf0 1px, transparent 1.1px);
+  background-size: 22px 22px;
+  background-position: center;
+  overscroll-behavior: contain;
+  outline-offset: -4px;
+}
+.canvas-viewport svg { position: absolute; top: 0; left: 0; display: block; max-width: none; }
+.diagram-footer { min-height: 42px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.legend, .legend span { display: flex; align-items: center; }
+.legend { gap: 20px; }
+.legend span { gap: 7px; white-space: nowrap; }
+.vertex-swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
+.axis-swatch { width: 21px; border-top: 2px dashed #b0793d; }
+#canvas-hint { text-align: right; }
+
+/* Current group element */
+.readout { grid-area: state; padding: 14px var(--pad) 16px; }
+.state-heading, .history h2 { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.reset-button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; color: var(--blue); font-size: 13px; font-weight: 600; padding: 5px 0 5px 6px; border-radius: 3px; }
+.reset-button svg { width: 16px; }
+.reset-button:hover { color: var(--blue-dark); text-decoration: underline; }
+.state-line { display: flex; align-items: center; gap: 14px; min-height: 48px; margin-bottom: 10px; }
+.state-expression { font: italic 32px/1.2 var(--math); white-space: nowrap; color: var(--blue-dark); }
+.state-expression sup { font-size: .57em; }
+#inverse-equivalent { font-size: .83em; }
+#state-description, .empty-history { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.history { border-top: 1px solid var(--line); padding-top: 14px; }
+.history h2 { font-size: 14px; margin-bottom: 7px; }
+.history h2 span { font-size: 12px; font-weight: 400; color: var(--muted); }
+.history-items { display: flex; overflow-x: auto; height: 39px; align-items: flex-start; gap: 5px; }
+.empty-history { line-height: 29px; }
+.history-chip {
+  flex-shrink: 0;
+  text-align: center;
+  min-width: 28px;
+  padding: 0 6px;
+  height: 29px;
+  border: 1px solid #dce3fd;
+  border-radius: 6px;
+  background: var(--blue-light);
+  color: var(--blue-dark);
+  font: italic 18px/26px var(--math);
+}
+.history-chip[data-operation="s"] { border-color: #eddcc3; background: var(--amber-light); color: var(--amber); }
+.history-ellipsis { color: var(--muted); }
+
+/* Both notations describe the same map from original to current positions. */
+.permutation-panel {
+  grid-area: notation;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px var(--pad);
+  align-content: center;
+  padding: 18px var(--pad);
+}
+.mapping, .cycles { min-width: 0; }
+.cycles { border-left: 1px solid var(--line); padding-left: var(--pad); }
+.mapping-body { display: flex; gap: 12px; margin-top: 14px; container-type: inline-size; }
+.notation-heading { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.notation-heading button { border: 0; border-radius: 6px; background: none; color: var(--blue); font-size: 13px; font-weight: 600; padding: 4px 6px; margin-block: -4px; }
+.notation-heading button:enabled:hover { background: var(--blue-light); }
+.notation-heading button svg { width: 17px; display: block; }
+#column-controls:not([hidden]) { display: flex; gap: 5px; }
+#column-controls button { padding: 7px; margin-block: -6px; }
+.row-labels { color: var(--muted); font-size: 13px; }
+.row-labels span { display: block; line-height: 30px; }
+#permutation-scroll { overflow-x: auto; min-width: 0; padding-bottom: 10px; }
+#permutation-scroll.overflowing { mask-image: linear-gradient(to right, transparent, black var(--left-fade), black calc(100% - var(--right-fade)), transparent); }
+.matrix { position: relative; width: max-content; padding: 0 9px; font: 21px/30px var(--math); }
+.matrix::before, .matrix::after { content: ""; width: 10px; position: absolute; top: 0; bottom: 0; }
+.matrix::before { left: 0; border-left: 2px solid; border-radius: 100% 0 0 100%; }
+.matrix::after { right: 0; border-right: 2px solid; border-radius: 0 100% 100% 0; }
+.matrix [role="row"] { display: flex; text-align: center; }
+.matrix span {
+  width: calc(var(--digits) * 1ch + 17px);
+  width: clamp(calc(var(--digits) * 1ch + 6px), (100cqi - 80px) / var(--order), calc(var(--digits) * 1ch + 19px));
+}
+.matrix span:first-child { color: var(--blue); font-weight: bold; }
+#cycle-notation { font: 22px/1.55 var(--math); margin-top: 13px; max-height: 3.1em; overflow: auto; word-spacing: .09em; }
+#cycle-notation span { display: inline-block; max-width: 100%; vertical-align: top; }
+.cycles.expanded #cycle-notation { max-height: none; }
+.workspace:has(.cycles.expanded) .readout { align-self: start; }
+.position-help { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.page-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 2px; color: var(--muted); font-size: 14px; }
+.page-footer i { color: var(--ink); font-size: 18px; }
+.relations { white-space: nowrap; color: var(--ink); font-family: var(--math); font-size: 17px; }
+
+/* With enough room, keep the legend in the toolbar so the diagram can grow. */
+@media (min-width: 990px) {
+  .diagram-panel { position: relative; }
+  .diagram-footer { position: absolute; top: 0; height: 52px; right: 0; border: 0; }
+  .diagram-toolbar { justify-content: flex-start; gap: 18px; }
+  #canvas-hint:not(.oversize) { display: none; }
+}
+@media (min-width: 721px) and (max-width: 1150px) {
+  .app-shell { padding: 0 20px; }
+  .workspace { grid-template-columns: 295px minmax(0,1fr); }
+  #canvas-hint { display: none; }
+  .controls { padding: 17px; }
+  .action-explanations p { font-size: 13px; }
+  .matrix { font-size: 19px; }
+  #cycle-notation { font-size: 20px; }
+  .mapping-body { gap: 7px; }
+  .legend { gap: 13px; }
+}
+@media (max-width: 989px) {
+  .masthead { min-height: 76px; }
+  .diagram-panel { min-height: clamp(395px, calc(100svh - 354px), 550px); }
+  .diagram-footer { justify-content: center; }
+  .permutation-panel { padding: 16px var(--pad); grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .mapping-body { margin-top: 8px; }
+  #permutation-scroll { padding-bottom: 6px; }
+  .cycles { display: flex; align-items: baseline; gap: 14px; padding: 0; border: 0; }
+  .cycles .notation-heading { flex-shrink: 0; }
+  .cycles.long { display: block; }
+  .cycles.long #cycle-notation { margin-top: 6px; }
+  #cycle-notation { margin-top: 0; }
+  .position-help { font-size: 12px; }
+  .readout { display: flex; flex-direction: column; justify-content: center; }
+}
+@media (max-width: 720px) {
+  :root { --gap: 12px; --pad: 15px; }
+  .app-shell { max-width: 580px; padding: 0 12px; }
+  .masthead { min-height: 66px; gap: 4px; }
+  .brand { gap: 7px; }
+  .brand-mark { width: 28px; height: 28px; }
+  h1 { font-size: clamp(17px, 5.35vw, 24px); }
+  .group-badge { flex-direction: column; align-items: flex-end; gap: 1px; }
+  #group-name { font-size: 21px; }
+  #group-size { font-size: 11px; padding: 0; border: 0; }
+  .workspace { grid-template-columns: minmax(0,1fr); grid-template-areas: "controls" "diagram" "notation" "state"; }
+  .panel { border-radius: 14px; }
+  .controls { padding: 12px; }
+  form { grid-template-columns: 1fr minmax(140px, 46%); gap: 0 6px; }
+  form label, h2 { font-size: 14px; }
+  form label i { font-size: 16px; margin: 0; }
+  .field-help { grid-row: 2; font-size: 12px; }
+  .input-error { margin-top: 8px; }
+  .number-field { grid-area: 1 / 2 / 3 / 3; }
+  .number-field input { font-size: 20px; }
+  .number-field button { height: 40px; min-width: 40px; padding: 0; }
+  .action-heading, kbd, .action-explanations { display: none; }
+  .action-grid { gap: 8px; margin-top: 11px; }
+  .action-button { min-height: 64px; border-radius: 9px; padding: 4px 0; gap: 1px; }
+  .action-symbol { font-size: 30px; }
+  .action-name { font-size: 12px; }
+  .action-button svg { position: absolute; top: 8px; left: 8px; width: 15px; display: block; opacity: .9; }
+  .inverse-button svg { transform: scaleX(-1); }
+  .diagram-toolbar { min-height: 40px; padding: 0 13px; }
+  .motion-status { font-size: 12px; max-width: 57%; line-height: 1.25; }
+  #polygon-name { font-size: 14px; }
+  .diagram-panel { min-height: 0; }
+  .canvas-viewport { flex: none; height: clamp(232px, min(84vw, 36svh), 380px); }
+  .diagram-footer { min-height: 34px; padding: 0 10px; }
+  .legend { gap: 14px; }
+  #canvas-hint:not(.oversize) { display: none; }
+  .readout { padding: 10px var(--pad) 6px; }
+  .reset-button { min-height: 36px; }
+  .state-line { min-height: 39px; margin-bottom: 8px; }
+  .state-expression { font-size: 28px; }
+  .history { padding-top: 9px; }
+  .permutation-panel { gap: 7px; padding: 13px var(--pad); }
+  .mapping-body { margin-top: 6px; }
+  .row-labels { font-size: 12px; }
+  .matrix, #cycle-notation { font-size: 19px; }
+  .row-labels span, .matrix { line-height: 26px; }
+  .position-help { line-height: 1.35; }
+  .page-footer { font-size: 13px; }
+  .relations { display: none; }
+}
+@media (max-width: 370px) {
+  :root { --pad: 12px; }
+  .app-shell { padding: 0 8px; }
+  .brand-mark { width: 23px; height: 23px; }
+  .controls { padding: 10px; }
+  form label { font-size: 13px; }
+  .diagram-footer { font-size: 11px; }
+  #canvas-hint { display: none; }
+  .cycles { flex-wrap: wrap; gap: 3px 10px; }
+  .mapping-body { gap: 7px; }
+  .state-line { gap: 9px; }
+}
+.embedded .app-shell { padding-inline: 6px; }
+.embedded .masthead { min-height: 62px; }
+@media (max-width: 720px) {
+  .embedded .page-footer { display: none; }
+  .embedded .canvas-viewport { height: clamp(230px, min(84vw, 100svh - 682px), 365px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="masthead">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 42 42" aria-hidden="true">
+          <path d="M21 4 38.1 16.4 31.6 36.5H10.4L3.9 16.4Z" fill="#e6ebff" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M21 4 21 36.5M4 16.4 31.6 36.5M38 16.4 10.4 36.5" stroke="currentColor" stroke-width="1.3" opacity=".55"/>
+          <circle cx="21" cy="4" r="4.3" fill="currentColor" stroke="white" stroke-width="1.5"/>
+        </svg>
+        <h1>Polygon Symmetries</h1>
+      </div>
+      <div class="group-badge" aria-label="Dihedral group"><span id="group-name">D₆</span><span id="group-size">12 symmetries</span></div>
+    </header>
+
+    <main>
+      <div class="workspace">
+        <section class="controls panel" aria-label="Polygon controls">
+          <form id="polygon-form" novalidate>
+            <label for="vertex-count">Number of vertices <i>n</i></label>
+            <span class="field-help" id="input-help">3 – 2,000</span>
+            <div class="number-field">
+              <button type="button" id="decrease" aria-label="Decrease vertex count"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10H16"/></svg></button>
+              <input id="vertex-count" name="n" type="number" min="3" max="2000" step="1" value="6" inputmode="numeric" aria-describedby="input-help input-error">
+              <button type="button" id="increase" aria-label="Increase vertex count"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10H16 M10 4V16"/></svg></button>
+            </div>
+            <p class="input-error" id="input-error" aria-live="polite" hidden></p>
+          </form>
+
+          <h2 class="action-heading">Apply a symmetry</h2>
+          <div class="action-grid">
+            <button type="button" id="rotate-button" class="action-button rotate-button" aria-label="r: Rotate counterclockwise" aria-keyshortcuts="r" title="Rotate counterclockwise (R)">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 6"/></svg>
+              <span class="action-symbol">r</span><span class="action-name">Rotate</span><kbd>R</kbd>
+            </button>
+            <button type="button" id="inverse-button" class="action-button inverse-button" aria-label="r inverse: Rotate clockwise" aria-keyshortcuts="i" title="Rotate clockwise (I)">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 6"/></svg>
+              <span class="action-symbol">r<sup>−1</sup></span><span class="action-name">Inverse</span><kbd>I</kbd>
+            </button>
+            <button type="button" id="reflect-button" class="action-button reflect-button" aria-label="s: Reflect across the fixed axis" aria-keyshortcuts="s" title="Reflect across the fixed vertical axis (S)">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2V18" stroke-dasharray="2 3"/><path d="M6 5v10l-4-5Z M14 5v10l4-5Z"/></svg>
+              <span class="action-symbol">s</span><span class="action-name">Reflect</span><kbd>S</kbd>
+            </button>
+          </div>
+          <div class="action-explanations">
+            <p><i>r</i><span><strong id="rotation-angle">60°</strong> counterclockwise</span></p>
+            <p><i>r<sup>−1</sup></i><span><strong id="inverse-angle">60°</strong> clockwise</span></p>
+            <p><i>s</i><span>Reflect across the vertical axis through vertex 1’s starting position</span></p>
+          </div>
+        </section>
+
+        <section class="diagram-panel panel" aria-label="Polygon diagram">
+          <div class="diagram-toolbar"><h2 id="polygon-name">Regular hexagon</h2><span id="motion-status" class="motion-status">Ready</span></div>
+          <div class="canvas-viewport" id="canvas-viewport" tabindex="0" aria-label="Polygon canvas. Scroll to explore larger polygons.">
+            <svg id="polygon-svg" role="img" aria-labelledby="diagram-title diagram-description" xmlns="http://www.w3.org/2000/svg">
+              <title id="diagram-title">A regular hexagon with labeled vertices</title>
+              <desc id="diagram-description">Vertices are labeled 1 through 6 counterclockwise, starting at the top. The reflection axis is the fixed vertical line through the center.</desc>
+              <g id="diagram-guide" aria-hidden="true"></g>
+              <g id="polygon-layer"></g>
+              <g id="axis-overlay" aria-hidden="true"></g>
+              <g id="vertex-layer"></g>
+            </svg>
+          </div>
+          <div class="diagram-footer">
+            <div class="legend"><span><i class="vertex-swatch"></i>Vertex 1</span><span><i class="axis-swatch"></i>Fixed reflection axis</span></div>
+            <span id="canvas-hint"></span>
+          </div>
+        </section>
+
+        <section class="readout panel" aria-label="Current symmetry and operation history">
+          <div class="state-heading">
+            <h2>Current symmetry</h2>
+            <button id="reset-button" type="button" class="reset-button">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 3.2v5h5M3.8 8.1a6.5 6.5 0 1 1 .7 5.4"/></svg>Reset
+            </button>
+          </div>
+          <div class="state-line">
+            <div class="state-expression"><span id="state-value" aria-label="Identity">e</span><span id="inverse-equivalent"></span></div>
+            <p id="state-description">Original position</p>
+          </div>
+          <div class="history">
+            <h2>Your sequence <span>in click order</span></h2>
+            <div id="history-items" class="history-items" tabindex="0" role="group" aria-label="Recent operations in click order"><span class="empty-history">No operations yet</span></div>
+          </div>
+        </section>
+
+        <section class="permutation-panel panel" aria-label="Vertex permutation of the current symmetry">
+          <div class="mapping">
+            <div class="notation-heading">
+              <h2 id="mapping-title">Permutation</h2>
+              <div id="column-controls" hidden>
+                <button type="button" id="previous-columns" aria-label="Previous vertices" aria-controls="permutation-scroll"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4 7 10l6 6"/></svg></button>
+                <button type="button" id="next-columns" aria-label="Next vertices" aria-controls="permutation-scroll"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
+              </div>
+            </div>
+            <div class="mapping-body">
+              <div class="row-labels" aria-hidden="true"><span>Vertex</span><span>Position</span></div>
+              <div id="permutation-scroll" tabindex="0" role="group" aria-labelledby="mapping-title" aria-describedby="position-help">
+                <div class="matrix" role="table" aria-label="Vertex to destination position">
+                  <div id="permutation-top" role="row" aria-label="Vertex"></div>
+                  <div id="permutation-bottom" role="row" aria-label="Position"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="cycles">
+            <div class="notation-heading">
+              <h2 id="cycles-title">Disjoint cycles</h2>
+              <button type="button" id="toggle-cycles" aria-controls="cycle-notation" aria-expanded="false" hidden>Show all</button>
+            </div>
+            <div id="cycle-notation" tabindex="0" role="group" aria-labelledby="cycles-title"></div>
+          </div>
+          <p class="position-help" id="position-help">Positions are numbered counterclockwise from 1 at the top.</p>
+        </section>
+      </div>
+
+      <footer class="page-footer">
+        <span>Try <i>r</i> followed by <i>r</i><sup>−1</sup>, or <i>s</i> twice, to return to the same position.</span>
+        <span class="relations"><i>r</i><sup id="relation-exponent">6</sup> = <i>s</i>² = <i>e</i></span>
+      </footer>
+      <p id="announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+      <noscript><p class="noscript">Please enable JavaScript to rotate and reflect the polygon.</p></noscript>
+    </main>
+  </div>
+<script>
+(() => {
+'use strict';
+const mod = (a, n) => ((a % n) + n) % n;
+
+function nextState(state, operation, n) {
+  if (operation === 'r') return { a: mod(state.a + 1, n), b: state.b };
+  if (operation === 'i') return { a: mod(state.a - 1, n), b: state.b };
+  if (operation === 's') return { a: mod(-state.a, n), b: 1 - state.b };
+  throw new Error('Unknown symmetry');
+}
+
+function slotForLabel(label, state, n) {
+  return mod(state.a + (state.b ? -1 : 1) * (label - 1), n);
+}
+
+function pointForSlot(slot, n, radius = 1) {
+  const angle = 2 * Math.PI * slot / n;
+  return { x: -radius * Math.sin(angle), y: -radius * Math.cos(angle) };
+}
+
+function animatedPoint(point, operation, progress, n) {
+  if (operation === 'r' || operation === 'i') {
+    const angle = (operation === 'i' ? -1 : 1) * 2 * Math.PI * progress / n;
+    return { x: Math.cos(angle) * point.x + Math.sin(angle) * point.y,
+      y: -Math.sin(angle) * point.x + Math.cos(angle) * point.y };
+  }
+  return { x: Math.cos(Math.PI * progress) * point.x, y: point.y };
+}
+
+
+const $ = (id) => document.getElementById(id);
+const ns = 'http://www.w3.org/2000/svg';
+const svg = $('polygon-svg');
+const viewport = $('canvas-viewport');
+const input = $('vertex-count');
+const permutationScroll = $('permutation-scroll');
+const cycleNotation = $('cycle-notation');
+const motionNames = { r: 'Rotating', i: 'Rotating clockwise', s: 'Reflecting' };
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const names = { 3: 'triangle', 4: 'square', 5: 'pentagon', 6: 'hexagon', 7: 'heptagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon' };
+const subscripts = '₀₁₂₃₄₅₆₇₈₉';
+let n = 6;
+let state = { a: 0, b: 0 };
+let queue = [];
+let history = [];
+let animation = null;
+let frame = 0;
+let inputTimer = 0;
+let vertices = [];
+let destinationCells = [];
+let outline;
+let layout = { width: 0, height: 0, cx: 0, cy: 0, radius: 0 };
+
+function element(name, attrs = {}, text) {
+  const node = document.createElementNS(ns, name);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function degrees(value) {
+  return new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(value);
+}
+
+function clearAnimation() {
+  cancelAnimationFrame(frame);
+  animation = null;
+  queue = [];
+}
+
+function showError(message) {
+  $('input-error').textContent = message;
+  $('input-error').hidden = !message;
+  input.setAttribute('aria-invalid', message ? 'true' : 'false');
+}
+
+function readNumber() {
+  const value = input.valueAsNumber;
+  if (!Number.isSafeInteger(value) || value < 3) {
+    showError('Please enter a whole number of at least 3.');
+    return null;
+  }
+  if (value > 2000) {
+    showError('This interactive diagram supports up to 2,000 vertices.');
+    return null;
+  }
+  showError('');
+  return value;
+}
+
+function applyNumber() {
+  clearTimeout(inputTimer);
+  const value = readNumber();
+  if (value === null || value === n) return;
+  n = value;
+  clearAnimation();
+  state = { a: 0, b: 0 };
+  history = [];
+  buildPolygon();
+  $('announcement').textContent = `A regular polygon with ${n} labeled vertices is ready.`;
+}
+
+function stepNumber(step) {
+  const current = input.validity.valid && input.value !== '' ? input.valueAsNumber : n;
+  input.value = String(Math.min(2000, Math.max(3, current + step)));
+  applyNumber();
+}
+
+function buildPolygon() {
+  $('polygon-name').textContent = `Regular ${names[n] || `${n}-gon`}`;
+  $('group-name').textContent = `D${String(n).split('').map((digit) => subscripts[Number(digit)]).join('')}`;
+  $('group-size').textContent = `${2 * n} symmetries`;
+  $('decrease').disabled = n === 3;
+  $('increase').disabled = n === 2000;
+  for (const id of ['rotation-angle', 'inverse-angle']) {
+    $(id).textContent = `${degrees(360 / n)}°`;
+    $(id).title = `Exactly 360° / ${n}`;
+  }
+  $('relation-exponent').textContent = String(n);
+  $('diagram-title').textContent = `A regular ${names[n] || `${n}-gon`} with vertices labeled 1 through ${n}`;
+  $('polygon-layer').replaceChildren();
+  $('vertex-layer').replaceChildren();
+  outline = element('polygon', { fill: '#eaf0ff', 'fill-opacity': '.78', stroke: '#405bd8', 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+  $('polygon-layer').append(outline);
+  const fragment = document.createDocumentFragment();
+  const markerRadius = n >= 1000 ? 22 : n >= 100 ? 20 : 18;
+  const fontSize = n >= 1000 ? 14 : n >= 100 ? 15 : 17;
+  vertices = [];
+  for (let label = 1; label <= n; label++) {
+    const group = element('g', { 'data-label': label, 'aria-hidden': 'true' });
+    group.append(element('circle', { r: markerRadius, fill: label === 1 ? '#344ed5' : '#ffffff', stroke: label === 1 ? '#ffffff' : '#c0cbed', 'stroke-width': label === 1 ? 3 : 1.6 }));
+    group.append(element('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', y: -.2, fill: label === 1 ? '#ffffff' : '#253b9e', 'font-size': fontSize, 'font-weight': 650, 'font-family': 'Inter, ui-sans-serif, system-ui, sans-serif' }, String(label)));
+    const title = element('title', {}, `Vertex ${label}`);
+    group.append(title);
+    fragment.append(group);
+    vertices.push(group);
+  }
+  $('vertex-layer').append(fragment);
+  buildPermutation();
+  resizeDiagram(true);
+  updateSummary();
+}
+
+// Positions use the initial vertex numbering. The top row is fixed while
+// the bottom row records where each label moved, not the label at each slot.
+function buildPermutation() {
+  const labels = document.createDocumentFragment();
+  const positions = document.createDocumentFragment();
+  destinationCells = [];
+  for (let label = 1; label <= n; label++) {
+    const top = document.createElement('span');
+    top.setAttribute('role', 'columnheader');
+    top.textContent = String(label);
+    labels.append(top);
+    const bottom = document.createElement('span');
+    bottom.setAttribute('role', 'cell');
+    positions.append(bottom);
+    destinationCells.push(bottom);
+  }
+  permutationScroll.style.setProperty('--digits', String(n).length);
+  permutationScroll.style.setProperty('--order', n);
+  $('permutation-top').replaceChildren(labels);
+  $('permutation-bottom').replaceChildren(positions);
+  permutationScroll.scrollLeft = 0;
+  setCyclesExpanded(false);
+}
+
+function updatePermutation() {
+  const destination = new Array(n + 1);
+  for (let label = 1; label <= n; label++) {
+    destination[label] = slotForLabel(label, state, n) + 1;
+    destinationCells[label - 1].textContent = String(destination[label]);
+  }
+
+  // Follow each orbit once. Starting with the smallest unused label gives
+  // a stable ordering and includes all fixed vertices as one-cycles.
+  const visited = new Set();
+  const cycles = document.createDocumentFragment();
+  for (let start = 1; start <= n; start++) {
+    if (visited.has(start)) continue;
+    const cycle = [];
+    let label = start;
+    do {
+      visited.add(label);
+      cycle.push(label);
+      label = destination[label];
+    } while (label !== start);
+    const term = document.createElement('span');
+    term.textContent = `(${cycle.join(' ')})`;
+    if (start > 1) cycles.append(' ');
+    cycles.append(term);
+  }
+  cycleNotation.replaceChildren(cycles);
+  cycleNotation.scrollTop = 0;
+  fitNotation();
+}
+
+function updateColumnControls() {
+  const remaining = permutationScroll.scrollWidth - permutationScroll.clientWidth;
+  const left = permutationScroll.scrollLeft > 0.5;
+  const right = permutationScroll.scrollLeft < remaining - 0.5;
+  $('column-controls').hidden = remaining <= 0;
+  $('previous-columns').disabled = !left;
+  $('next-columns').disabled = !right;
+  permutationScroll.classList.toggle('overflowing', remaining > 0);
+  permutationScroll.style.setProperty('--left-fade', left ? '24px' : '0px');
+  permutationScroll.style.setProperty('--right-fade', right ? '24px' : '0px');
+}
+
+function pageColumns(direction) {
+  const width = destinationCells[0].getBoundingClientRect().width;
+  const count = Math.max(1, Math.floor((permutationScroll.clientWidth - 48) / width));
+  permutationScroll.scrollBy({ left: direction * count * width, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+}
+
+function setCyclesExpanded(expand) {
+  cycleNotation.parentElement.classList.toggle('expanded', expand);
+  $('toggle-cycles').setAttribute('aria-expanded', String(expand));
+  $('toggle-cycles').textContent = expand ? 'Show less' : 'Show all';
+}
+
+function fitNotation() {
+  updateColumnControls();
+  // Measure the compact layout before making room for the expansion button.
+  const container = cycleNotation.parentElement;
+  const expanded = container.classList.contains('expanded');
+  container.classList.remove('long', 'expanded');
+  $('toggle-cycles').hidden = true;
+  const clipped = cycleNotation.scrollHeight > cycleNotation.clientHeight + 1;
+  container.classList.toggle('long', clipped);
+  $('toggle-cycles').hidden = !clipped;
+  setCyclesExpanded(expanded && clipped);
+}
+
+function resizeDiagram(recenter = false) {
+  const viewportWidth = viewport.clientWidth;
+  const viewportHeight = viewport.clientHeight;
+  const pitch = n >= 1000 ? 54 : n >= 100 ? 47 : 43;
+  const padding = 108;
+  const minimumSize = n * pitch / Math.PI + padding;
+  const width = Math.max(viewportWidth, minimumSize);
+  const height = Math.max(viewportHeight, minimumSize);
+  layout = { width, height, cx: width / 2, cy: height / 2, radius: (Math.min(width, height) - padding) / 2 };
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.style.width = `${width}px`;
+  svg.style.height = `${height}px`;
+  drawGuides();
+  render();
+  const oversize = width > viewportWidth + 2 || height > viewportHeight + 2;
+  $('canvas-hint').textContent = oversize ? 'Scroll to explore' : 'Labels move with their vertices';
+  $('canvas-hint').classList.toggle('oversize', oversize);
+  if (recenter) {
+    viewport.scrollLeft = Math.max(0, (width - viewportWidth) / 2);
+    viewport.scrollTop = 0;
+  }
+}
+
+function drawGuides() {
+  const { cx, cy, radius } = layout;
+  const guide = $('diagram-guide');
+  const axis = $('axis-overlay');
+  guide.replaceChildren();
+  axis.replaceChildren();
+  guide.append(element('circle', { cx, cy, r: radius, fill: 'none', stroke: '#cdd7eb', 'stroke-width': 1, 'stroke-dasharray': '3 5' }));
+  if (n <= 36) {
+    for (let slot = 0; slot < n; slot++) {
+      const p = pointForSlot(slot, n, radius + 28);
+      guide.append(element('circle', { cx: cx + p.x, cy: cy + p.y, r: 2, fill: '#b7c3dd' }));
+    }
+  }
+  axis.append(element('line', { x1: cx, y1: cy - radius - 44, x2: cx, y2: cy + radius + 44, stroke: '#b0793d', 'stroke-width': 1.5, 'stroke-dasharray': '6 6', opacity: '.9' }));
+  axis.append(element('text', { x: cx + 12, y: cy - radius - 32, fill: '#996126', 'font-family': 'Georgia, serif', 'font-style': 'italic', 'font-size': 19 }, 's'));
+  axis.append(element('circle', { cx, cy, r: 4, fill: '#53627f', stroke: '#fcfdff', 'stroke-width': 2 }));
+}
+
+function render() {
+  if (!outline) return;
+  const displayedState = animation ? animation.startState : state;
+  const points = [];
+  for (let i = 0; i < n; i++) {
+    const slot = slotForLabel(i + 1, displayedState, n);
+    let p = pointForSlot(slot, n, layout.radius);
+    if (animation) p = animatedPoint(p, animation.operation, animation.progress, n);
+    const x = layout.cx + p.x;
+    const y = layout.cy + p.y;
+    points.push(`${x},${y}`);
+    vertices[i].setAttribute('transform', `translate(${x} ${y})`);
+  }
+  outline.setAttribute('points', points.join(' '));
+}
+
+function stateName() {
+  if (state.a === 0) return state.b ? 's' : 'Identity';
+  const rotation = state.a === 1 ? 'r' : `r to the power ${state.a}`;
+  return state.b ? `${rotation} s` : rotation;
+}
+
+function updateSummary() {
+  updatePermutation();
+  const value = $('state-value');
+  value.replaceChildren();
+  if (state.a === 0) value.textContent = state.b ? 's' : 'e';
+  else {
+    value.append(document.createTextNode('r'));
+    if (state.a > 1) {
+      const power = document.createElement('sup');
+      power.textContent = String(state.a);
+      value.append(power);
+    }
+    if (state.b) value.append(document.createTextNode('s'));
+  }
+  value.setAttribute('aria-label', stateName());
+  const inverse = state.a === n - 1;
+  $('inverse-equivalent').textContent = inverse ? ` = r⁻¹${state.b ? 's' : ''}` : '';
+  const rotation = inverse ? `${degrees(360 / n)}° clockwise` : `${degrees(state.a * 360 / n)}° counterclockwise`;
+  $('state-description').textContent = state.a === 0
+    ? (state.b ? 'Reflection across the fixed axis' : 'Original position')
+    : `${rotation}${state.b ? ' after reflection' : ''}`;
+  const historyItems = $('history-items');
+  historyItems.replaceChildren();
+  if (!history.length) {
+    const empty = document.createElement('span');
+    empty.className = 'empty-history';
+    empty.textContent = 'No operations yet';
+    historyItems.append(empty);
+  } else {
+    if (history.length > 14) {
+      const dots = document.createElement('span');
+      dots.className = 'history-ellipsis';
+      dots.textContent = '…';
+      historyItems.append(dots);
+    }
+    for (const action of history.slice(-14)) {
+      const chip = document.createElement('span');
+      chip.className = 'history-chip';
+      chip.dataset.operation = action;
+      chip.textContent = action === 'i' ? 'r⁻¹' : action;
+      if (action === 'i') chip.setAttribute('aria-label', 'r inverse');
+      historyItems.append(chip);
+    }
+    historyItems.scrollLeft = historyItems.scrollWidth;
+  }
+  const vertexOrder = n <= 40 ? Array.from({ length: n }, (_, slot) => {
+    const labelIndex = ((state.b ? -1 : 1) * (slot - state.a) % n + n) % n;
+    return labelIndex + 1;
+  }).join(', ') : `1 through ${n}, carried by the current symmetry`;
+  $('diagram-description').textContent = `A regular polygon with ${n} vertices. Labels counterclockwise from the top: ${vertexOrder}. The reflection axis stays fixed through the center and the starting position of vertex 1.`;
+  updateMotionStatus();
+}
+
+function updateMotionStatus() {
+  const status = $('motion-status');
+  status.classList.toggle('active', !!animation);
+  status.textContent = animation
+    ? `${motionNames[animation.operation]}…${queue.length ? ` · ${queue.length} queued` : ''}`
+    : 'Ready';
+}
+
+function enqueue(operation) {
+  queue.push(operation);
+  updateMotionStatus();
+  if (!animation) runNext();
+}
+
+function runNext() {
+  if (!queue.length) { updateMotionStatus(); return; }
+  const operation = queue.shift();
+  animation = { operation, startState: { ...state }, startTime: null, progress: 0 };
+  updateMotionStatus();
+  const duration = reducedMotion.matches ? 0 : n > 400 ? 240 : operation === 's' ? 660 : 540;
+  const tick = (time) => {
+    if (!animation) return;
+    if (animation.startTime === null) animation.startTime = time;
+    const t = duration ? Math.min(1, (time - animation.startTime) / duration) : 1;
+    animation.progress = t * t * (3 - 2 * t);
+    render();
+    if (t < 1) frame = requestAnimationFrame(tick);
+    else {
+      state = nextState(animation.startState, operation, n);
+      animation = null;
+      history.push(operation);
+      render();
+      updateSummary();
+      const action = operation === 's' ? 'Reflected across the fixed axis'
+        : `Rotated ${degrees(360 / n)} degrees ${operation === 'i' ? 'clockwise' : 'counterclockwise'}`;
+      $('announcement').textContent = `${action}. Current symmetry: ${stateName()}.`;
+      runNext();
+    }
+  };
+  frame = requestAnimationFrame(tick);
+}
+
+input.addEventListener('input', () => {
+  clearTimeout(inputTimer);
+  if (readNumber() !== null) inputTimer = setTimeout(applyNumber, 250);
+});
+input.addEventListener('change', applyNumber);
+$('polygon-form').addEventListener('submit', (event) => { event.preventDefault(); applyNumber(); });
+$('decrease').addEventListener('click', () => stepNumber(-1));
+$('increase').addEventListener('click', () => stepNumber(1));
+$('rotate-button').addEventListener('click', () => enqueue('r'));
+$('inverse-button').addEventListener('click', () => enqueue('i'));
+$('reflect-button').addEventListener('click', () => enqueue('s'));
+permutationScroll.addEventListener('scroll', updateColumnControls);
+$('previous-columns').addEventListener('click', () => pageColumns(-1));
+$('next-columns').addEventListener('click', () => pageColumns(1));
+$('toggle-cycles').addEventListener('click', () => {
+  setCyclesExpanded($('toggle-cycles').getAttribute('aria-expanded') !== 'true');
+});
+window.addEventListener('resize', fitNotation);
+$('reset-button').addEventListener('click', () => {
+  clearTimeout(inputTimer);
+  clearAnimation();
+  state = { a: 0, b: 0 };
+  history = [];
+  input.value = String(n);
+  showError('');
+  permutationScroll.scrollLeft = 0;
+  setCyclesExpanded(false);
+  resizeDiagram(true);
+  updateSummary();
+  $('announcement').textContent = 'Reset to the original position.';
+});
+window.addEventListener('keydown', (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+  const key = event.key.toLowerCase();
+  if (key === 'r' || key === 'i' || key === 's') { event.preventDefault(); enqueue(key); }
+});
+
+document.documentElement.classList.toggle('embedded', window.self !== window.top);
+buildPolygon();
+new ResizeObserver(() => resizeDiagram()).observe(viewport);
+
+})();
+</script>
+</body>
+</html>
