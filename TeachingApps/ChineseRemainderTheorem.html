@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chinese Remainder Theorem</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#264fd6;--red:#db372f;--line:#dedfdc;--gray:#59616c}
+body{margin:0;background:#f7f7f2;color:#191d26;font:15px Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1080px,94%);margin:clamp(24px,6vh,72px) auto}
+header{display:flex;align-items:center;gap:12px;color:var(--blue);font:bold 12px Arial;letter-spacing:2px}
+h1{font:normal clamp(35px,5vw,60px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:19px 0 30px}
+article{background:white;border:1px solid #d9dbd7;border-radius:18px;overflow:hidden;box-shadow:0 5px 15px #232d4010}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 324px}
+figure{margin:0;padding:26px 32px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#scroll{overflow:auto;max-height:60vh;padding:3px}
+table{border-collapse:collapse;margin:auto;table-layout:fixed}
+th{font:500 clamp(9px,var(--font),14px) Arial;color:var(--gray);background:white;position:sticky;z-index:1;padding:0}
+thead th{height:34px;top:0}
+thead th:first-child{left:0;width:34px;z-index:2}
+tbody th{left:0}
+/* Draw each shared edge once so equal-width black borders cannot hide red lines. */
+td{border-top:1px solid black;border-left:1px solid black;text-align:center;height:var(--size);padding:0;font:bold var(--font)/1 Arial;color:#2347b9}
+td.top{border-top:var(--line-width) solid var(--red)}
+td.left{border-left:var(--line-width) solid var(--red)}
+td:last-child{border-right:var(--line-width) solid var(--red)}
+tbody tr:last-child td{border-bottom:var(--line-width) solid var(--red)}
+td.filled{background:#eaf0ff}
+td.active{background:var(--blue);color:white}
+th.active{color:var(--blue);font-weight:bold}
+figcaption{display:flex;justify-content:center;gap:24px;margin-top:26px;color:var(--gray);font-size:13px}
+figcaption span{display:flex;align-items:center;gap:8px}
+figcaption span:before{content:"";width:14px;height:14px;box-sizing:border-box;border:1px solid black}
+figcaption span+span:before{border:2px solid var(--red)}
+aside{border-left:1px solid var(--line);padding:32px 26px}
+.pair, .bar,.controls,.field,.row,button,.speed{display:flex;align-items:center}
+.pair,.bar,.row{justify-content:space-between;gap:14px}
+label{display:block;font-size:14px;color:var(--gray);flex:1;min-width:0}
+i{font:italic 1.22em Georgia,serif;color:#171b26}
+.field{margin-top:10px;border:1px solid #ced2da;border-radius:9px;padding:2px}
+button,select,input{font:inherit;color:inherit;background:white;border:none}
+button,select{cursor:pointer}
+button{justify-content:center;border-radius:8px;gap:8px;font-weight:600;height:42px;padding:0 15px;border:1px solid #d6dae0}
+button:hover{background:#f1f4fb}
+button:disabled{opacity:.45;cursor:default}
+.field button{padding:0;width:32px;font:20px Arial;height:36px;border:none;color:var(--gray)}
+input[type=number]{width:0;flex:1;appearance:textfield;text-align:center;font:bold 18px Arial;color:#191d26}
+input::-webkit-inner-spin-button{appearance:none}
+.stats{color:var(--gray);white-space:nowrap;margin:26px 0;padding:19px 0;border-block:1px solid var(--line);display:grid;gap:16px}
+.row{color:var(--gray)}
+strong{color:#191d26;font-size:17px}
+.now{background:#f0f4ff;padding:18px;border-radius:12px}
+.now .row:first-child{font:24px Georgia;color:var(--blue);margin-bottom:16px}
+.now .row:first-child i,.now strong{color:var(--blue)}
+.now .row+.row{font-size:14px;margin-top:10px}
+small{font:bold 10px Arial;letter-spacing:1.5px}
+.bar{border-top:1px solid var(--line);padding:20px 28px;gap:24px}
+.controls,.speed{gap:10px}
+.speed{flex:0 0 auto}
+#play{background:var(--blue);color:white;border:none;width:108px}
+#play:hover{background:#193cb6}
+#reset{width:42px;padding:0}
+svg{flex:none}
+input[type=range]{accent-color:var(--blue);flex:1;min-width:60px;cursor:pointer}
+output,.speed{color:var(--gray);font-size:14px;white-space:nowrap}
+select{padding:8px;border-radius:7px;border:1px solid #d6dae0}
+p{line-height:1.6;color:var(--gray);margin:22px 2px}
+#error{color:#ad221d;margin-bottom:0}
+@media(max-width:820px){
+.layout{grid-template-columns:1fr}aside{border:0;border-top:1px solid var(--line);padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.stats{margin:0;border:0;padding:6px}.now{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.now .row:first-child,.now .row+.row{margin:0}small{display:none}
+figure{padding:16px 8px}figcaption{margin-top:14px}.bar{flex-wrap:wrap;padding:14px;gap:12px}
+}
+@media(max-width:600px){
+aside{display:block}.stats{display:flex;flex-wrap:wrap;justify-content:space-between;margin:10px 0;font-size:13px}.now{padding:12px}.now .row:first-child{width:100%;font-size:20px}small{display:block}.now .row+.row{font-size:13px;gap:6px}
+.controls{gap:6px}#play{width:88px}button{padding:0 9px}.speed{font-size:0;gap:0}select{font-size:14px}input[type=range]{flex:1 1 60%;order:2}output{order:2}h1{margin-bottom:20px}figcaption{gap:14px;font-size:12px}
+}
+@media(max-width:360px){
+.bar{padding-inline:8px;gap:6px}.controls button{padding:0 6px}#play{width:76px}#reset{width:34px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><svg width="27" height="27" viewBox="0 0 27 27" fill="currentColor" aria-hidden="true"><path d="M0 0h7v7H0zM10 10h7v7h-7zM20 20h7v7h-7z"/><path opacity=".28" d="M10 0h7v7h-7zM20 0h7v7h-7zM0 10h7v7H0zM20 10h7v7h-7zM0 20h7v7H0zM10 20h7v7h-7z"/></svg>NUMBER THEORY</header>
+<h1>Chinese Remainder Theorem</h1>
+<article>
+<div class="layout">
+<figure>
+<div id="scroll"><table aria-label="Remainders by row and column"></table></div>
+<figcaption><span id="black"></span><span id="red"></span></figcaption>
+</figure>
+<aside>
+<div class="pair" id="inputs"></div>
+<p id="error" role="alert" hidden></p>
+<div class="stats">
+<div>lcm(<i>m</i>, <i>n</i>) = <strong id="lcm"></strong></div>
+<div>gcd(<i>m</i>, <i>n</i>) = <strong id="gcd"></strong></div>
+</div>
+<div class="now">
+<div class="row"><small>CURRENT VALUE</small><span><i>x</i> = <b id="x"></b></span></div>
+<div class="row"><span>Row</span><strong id="row"></strong></div>
+<div class="row"><span>Column</span><strong id="column"></strong></div>
+</div>
+</aside>
+</div>
+<div class="bar">
+<div class="controls">
+<button id="play"></button>
+<button id="step"><svg width="15" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2L11 8L2 14ZM12 2h2v12h-2z"/></svg>Step</button>
+<button id="reset" aria-label="Reset" title="Reset"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 6"/></svg></button>
+</div>
+<input id="progress" type="range" min="0" value="0" aria-label="Numbers placed">
+<output id="count"></output>
+<label class="speed">Speed<select id="speed" aria-label="Speed">
+<option value=".5">0.5×</option><option selected value="1">1×</option>
+<option value="2">2×</option><option value="4">4×</option>
+<option value="8">8×</option><option value="16">16×</option>
+<option value="32">32×</option><option value="64">64×</option>
+<option value="128">128×</option>
+</select></label>
+</div>
+</article>
+<p id="note"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id), table=document.querySelector('table');
+let n,m,divisor,total,placed=0,timer=null,valid=true;
+for(const [key,name,value] of [['n','Columns',10],['m','Rows',6]]){
+ const wrap=document.createElement('div');
+ wrap.style.cssText='flex:1;min-width:0';
+ wrap.innerHTML='<label for="'+key+'">'+name+' (<i>'+key+'</i>)</label><div class="field"><button aria-label="Decrease '+name+'">−</button><input type="number" required min="1" id="'+key+'" value="'+value+'"><button aria-label="Increase '+name+'">+</button></div>';
+ $('inputs').append(wrap);
+ wrap.querySelectorAll('button').forEach((button,index)=>button.onclick=()=>{
+ $(key).value=Math.max(1,Number($(key).value)+(index?1:-1));build()
+ });
+ $(key).oninput=build;
+}
+function resize(){
+ // Reserve space for the axes and fit both dimensions before allowing scrolling.
+ const width=$('scroll').clientWidth-46;
+ const height=Math.min(innerHeight*.48,innerHeight*.6-46);
+ const digits=String(total-1).length;
+ const minSize=Math.max(14,Math.ceil(digits*.56*8)+3);
+ const size=Math.max(minSize,Math.floor(Math.min(76,width/n,height/m)));
+ const font=Math.min(24,Math.floor(size*.5),Math.floor((size-3)/(.56*digits)));
+ table.style.width=(size*n+34)+'px';
+ table.style.setProperty('--size',size+'px');
+ table.style.setProperty('--font',font+'px');
+ table.style.setProperty('--line-width',(size>=34?3:size<22&&divisor===1?1:2)+'px');
+}
+function build(){
+ stop();
+ const columns=+$('n').value,rows=+$('m').value;
+ valid=Number.isInteger(columns)&&Number.isInteger(rows)&&columns>0&&rows>0&&columns*rows<=100000;
+ $('error').hidden=valid;
+ $('error').textContent=valid?'':'Enter positive whole numbers with at most 100,000 cells in total.';
+ for(const id of ['play','step','reset','progress'])$(id).disabled=!valid;
+ if(!valid)return;
+ n=columns;m=rows;divisor=m;let b=n;
+ while(b)[divisor,b]=[b,divisor%b];
+ total=m/divisor*n;placed=0;
+ $('gcd').textContent=divisor;$('lcm').textContent=total;
+ $('black').textContent=m+' × '+n+' grid';
+ $('red').textContent=(m/divisor)+' × '+(n/divisor)+' overlay';
+ $('progress').max=total;
+ $('note').textContent=divisor===1?'The dimensions are coprime, so every cell receives exactly one number before the pattern repeats.':'A cell receives a number exactly when its row and column have the same remainder modulo '+divisor+'. This fills '+total+' of the '+(m*n)+' cells before the pattern repeats.';
+ let html='<thead><tr><th></th>';
+ for(let c=0;c<n;c++)html+='<th scope="col">'+c+'</th>';
+ html+='</tr></thead><tbody>';
+ for(let r=0;r<m;r++){
+ html+='<tr><th scope="row">'+r+'</th>';
+ for(let c=0;c<n;c++)html+='<td class="'+(r%divisor?'':'top ')+(c%divisor?'':'left')+'"></td>';
+ html+='</tr>';
+ }
+ table.innerHTML=html+'</tbody>';resize();seek(0);
+}
+function cell(x){return table.rows[1+x%m].cells[1+x%n]}
+function highlight(x,on){
+ if(x<0)return;
+ for(const el of [cell(x),table.rows[1+x%m].cells[0],table.rows[0].cells[1+x%n]])el.classList.toggle('active',on);
+}
+function seek(target){
+ highlight(placed-1,false);
+ while(placed>target){const el=cell(--placed);el.textContent='';el.classList.remove('filled')}
+ while(placed<target){const el=cell(placed);el.textContent=placed++;el.classList.add('filled')}
+ const x=placed-1;
+ highlight(x,true);
+ $('x').textContent=placed?x:'–';
+ for(const [id,d] of [['row',m],['column',n]])$(id).textContent=placed?x+' mod '+d+' = '+x%d:'x mod '+d;
+ $('progress').value=placed;$('count').textContent=placed+' / '+total;
+ $('step').disabled=placed===total;
+ if(placed===total)stop();
+ if(!placed)$('scroll').scrollTo(0,0);
+ else{
+ const box=$('scroll').getBoundingClientRect(),rect=cell(x).getBoundingClientRect();
+ if(rect.top<box.top+32||rect.left<box.left+32||rect.right>box.right||rect.bottom>box.bottom)$('scroll').scrollBy(rect.left-box.left+(rect.width-box.width)/2,rect.top-box.top+(rect.height-box.height)/2);
+ }
+}
+function button(running){
+ $('play').innerHTML='<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="'+(running?'M2 1h4v12H2zM9 1h4v12H9z':'M2 0L13 7L2 14Z')+'"/></svg>'+(running?'Pause':'Play');
+}
+function stop(){cancelAnimationFrame(timer);timer=null;button(false)}
+function run(){
+ cancelAnimationFrame(timer);
+ button(true);
+ const delay=700/Number($('speed').value);
+ let previous=performance.now(),elapsed=0;
+ function tick(now){
+  // At high speeds several consecutive entries can fall within one display frame.
+  elapsed+=Math.max(0,Math.min(now-previous,100));
+  previous=now;
+  const steps=Math.floor(elapsed/delay);
+  if(steps){
+   elapsed-=steps*delay;
+   seek(Math.min(total,placed+steps));
+  }
+  if(placed<total)timer=requestAnimationFrame(tick);
+ }
+ timer=requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{if(timer)return stop();if(placed===total)seek(0);run();seek(placed+1)};
+$('step').onclick=()=>{stop();seek(placed+1)};
+$('reset').onclick=()=>{stop();seek(0)};
+$('progress').oninput=e=>{stop();seek(+e.target.value)};
+$('speed').onchange=()=>{if(timer)run()};
+window.onresize=resize;
+build();
+</script>
+</body>
+</html>
