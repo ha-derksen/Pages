@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f2">
+  <title>Sieve of Eratosthenes</title>
+  <style>
+    :root {
+      --ink: #162f29;
+      --muted: #53665f;
+      --green: #08664d;
+      --line: #d8e1db;
+      --focus: #b76b0a;
+      --paper: #f7f8f2;
+      --gutter: clamp(18px, 3vw, 28px);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input { font: inherit; color: inherit; }
+    button {
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      transition: background-color .14s, border-color .14s, box-shadow .14s, transform .14s;
+    }
+    button:disabled { opacity: .42; cursor: default; }
+    button:active:not(:disabled) { transform: scale(.97); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    svg { display: block; }
+    .icon {
+      height: 18px;
+      width: 18px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex: none;
+    }
+
+    main { width: min(992px, 92%); margin: 0 auto 36px; }
+    header {
+      min-height: 214px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      padding: 36px 0 30px;
+    }
+    header::before {
+      content: "";
+      position: absolute;
+      inset: 0 -3% 0 auto;
+      width: 44%;
+      background: radial-gradient(circle, #9eb4a8 1px, transparent 1.25px) center / 16px 16px;
+      mask-image: radial-gradient(ellipse, #0009 18%, transparent 72%);
+      pointer-events: none;
+    }
+    .intro { position: relative; }
+    .topic {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--green);
+      text-transform: uppercase;
+      font-size: 11.5px;
+      letter-spacing: .17em;
+      font-weight: 750;
+    }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+    h1 {
+      font-size: clamp(42px, 5.65vw, 64px);
+      line-height: 1.06;
+      letter-spacing: -.048em;
+      margin: 13px 0 11px;
+    }
+    .intro p {
+      margin: 0;
+      color: #4b6059;
+      font-size: 16px;
+      letter-spacing: -.012em;
+      line-height: 1.5;
+      text-wrap: balance;
+    }
+    .art { position: absolute; width: 33%; right: 0; top: 50%; transform: translateY(-50%); }
+
+    .board {
+      background: #fff;
+      border: 1px solid #dde4db;
+      border-radius: 22px;
+      padding: var(--gutter);
+      box-shadow: 0 9px 28px #25362708, 0 2px 4px #25362705;
+    }
+    .toolbar, .inputs, .actions, .control, .legend, .key, .info, .pager {
+      display: flex;
+      align-items: center;
+    }
+    .toolbar, .under-grid, .pager { justify-content: space-between; }
+    .toolbar { flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
+    .inputs, .actions { gap: 12px; }
+    label { font-size: 15px; font-weight: 570; letter-spacing: -.015em; margin-right: 2px; }
+    label i { font: italic 18px Georgia, serif; }
+    #limit, .control {
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    #limit {
+      appearance: textfield;
+      -moz-appearance: textfield;
+      border-color: #c8d4ce;
+      padding: 0 10px;
+      width: 12ch;
+      text-align: center;
+      font-size: 17px;
+      font-weight: 590;
+      font-variant-numeric: tabular-nums;
+    }
+    #limit:focus { outline: 2px solid var(--green); outline-offset: 2px; }
+    #limit::-webkit-inner-spin-button, #limit::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .control {
+      justify-content: center;
+      padding: 0 18px;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 620;
+      letter-spacing: -.01em;
+      white-space: nowrap;
+    }
+    .primes {
+      min-width: 178px;
+      background: #def4e9;
+      border-color: #bce4d1;
+      color: #075f46;
+    }
+    .primes .icon { width: 20px; height: 20px; stroke-width: 2; }
+    .reset { color: #384b45; }
+    .error { color: #a13321; font-size: 14px; margin: -10px 0 20px; }
+    #activity {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      min-height: 28px;
+      margin: -8px 0 12px;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+    #progress { accent-color: var(--green); height: 8px; flex: 1; min-width: 30px; width: 0; }
+    #finish { padding: 5px 0; color: var(--green); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+    .pager { margin: 0 0 16px; font-size: 14px; gap: 10px; flex-wrap: wrap; }
+    .pager button { height: 36px; padding: 0 10px; }
+    #jump { gap: 8px; margin-left: auto; }
+    #target {
+      width: 13ch;
+      height: 36px;
+      padding: 0 6px;
+      font-size: 16px;
+      border: 1px solid #c8d4ce;
+      border-radius: 9px;
+    }
+
+    #numbers {
+      /* Scale the preferred size down on narrow screens and leave room for every digit. */
+      --ideal: 54px;
+      --digits: 3;
+      --side: clamp(33px, calc(.65 * var(--ideal) + 2.2vw - 3px), var(--ideal));
+      --tile: max(var(--side), calc(var(--digits) * 1ch + .45em));
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile)), 1fr));
+      gap: clamp(5px, calc(var(--side) * .14), 10px);
+      font-size: clamp(12px, calc(var(--side) * .25 + 3.75px), 22px);
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+    }
+    .number, .sample {
+      position: relative;
+      border: 1px solid #dbe3de;
+      background: #f8faf8;
+      border-radius: 9px;
+    }
+    .number {
+      min-width: 0;
+      width: 100%;
+      aspect-ratio: 1;
+      align-self: start;
+      display: grid;
+      place-items: center;
+      border-radius: clamp(6px, 17%, 12px);
+      color: #223d34;
+      box-shadow: 0 1px 1px #1c42220a;
+      line-height: 1;
+    }
+    .crossed {
+      color: #5e6964;
+      background: #edf0ee;
+      border-color: #e2e7e3;
+      box-shadow: none;
+    }
+    .crossed::before, .crossed::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      width: 94%;
+      left: 50%;
+      top: 50%;
+      height: clamp(1.4px, .11em, 2.4px);
+      border-radius: 2px;
+      transform: translate(-50%, -50%) rotate(45deg);
+      background: #a1523b;
+    }
+    .crossed::after { transform: translate(-50%, -50%) rotate(-45deg); }
+    .selected {
+      background: #087958;
+      border-color: #07684d;
+      color: #fff;
+      font-weight: 700;
+      box-shadow: inset 0 1px #ffffff26, 0 2px 5px #08523f1c;
+    }
+    .selected.crossed::before, .selected.crossed::after { background: #ffd47b; }
+    .number.current { box-shadow: 0 0 0 2px white, 0 0 0 4px #de9524; }
+    .under-grid {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 22px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .legend { gap: clamp(14px, 2.5vw, 30px); }
+    .key { gap: 8px; }
+    .key b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+    .sample { width: 17px; height: 17px; border-radius: 5px; flex: none; }
+    .sample:not(.selected) { border-color: #cbd6cf; }
+    .info { gap: 7px; color: var(--green); font-weight: 590; padding: 4px 0; }
+    .info .icon { width: 17px; height: 17px; }
+
+    dialog {
+      border: 0;
+      color: var(--ink);
+      padding: 30px;
+      width: min(460px, 92%);
+      border-radius: 20px;
+      box-shadow: 0 18px 60px #0b302b26;
+    }
+    dialog::backdrop { background: #0d2b2366; }
+    dialog h2 { margin: 0 0 16px; font-size: 34px; letter-spacing: -.03em; }
+    dialog p { color: #3e514b; font-size: 15px; line-height: 1.6; }
+    dialog p:last-child { margin-bottom: 0; }
+    .close { position: absolute; top: 26px; right: 22px; padding: 8px; border-radius: 50%; }
+    @media (hover: hover) {
+      .control:hover:not(:disabled), .close:hover {
+        background: #f1f5f2;
+      }
+      .primes:hover:not(:disabled) { background: #c8eedc; }
+      .number:hover { border-color: #599f81; background: #edf8f1; transform: translateY(-1px); }
+      .selected:hover { background: #08634c; }
+      .info:hover { text-decoration: underline; text-underline-offset: 3px; }
+    }
+
+    @media (max-width: 920px) {
+      .intro { max-width: 68%; }
+      header { min-height: 190px; padding: 26px 0; }
+      .intro p { font-size: 15px; }
+      .inputs, .actions { gap: 9px; }
+      .control { padding: 0 14px; }
+    }
+    @media (min-width: 801px) and (min-height: 831px) and (max-height: 939px) {
+      main { margin-bottom: 18px; }
+      header { min-height: 196px; padding-block: 26px; }
+      .board { padding: 24px; }
+      .toolbar { margin-bottom: 20px; }
+      .under-grid { margin-top: 18px; }
+    }
+    @media (min-width: 801px) and (max-height: 830px) {
+      main { margin-bottom: 16px; }
+      header { min-height: 176px; padding: 24px 0; }
+      .art { max-height: 100%; }
+      h1 { font-size: min(5.4vw, 56px); margin: 8px 0; }
+      .board { padding: 20px; }
+      .toolbar { margin-bottom: 18px; }
+      .under-grid { margin-top: 15px; }
+    }
+    @media (max-width: 800px) {
+      .toolbar { gap: 12px; }
+      .control { padding: 0 13px; }
+      .under-grid { font-size: 13px; }
+      .key { gap: 5px; }
+      .legend { gap: 16px; }
+      #jump { justify-content: center; width: 100%; }
+    }
+    @media (max-width: 620px) {
+      main { width: calc(100% - 28px); margin-bottom: 18px; }
+      header { padding: 24px 4px 18px; min-height: 0; }
+      .intro { max-width: none; width: 100%; }
+      .topic { font-size: 10px; gap: 7px; }
+      .topic svg { width: 17px; height: 17px; }
+      h1 { font-size: clamp(30px, 9.4vw, 48px); margin: 12px 0; line-height: 1; }
+      h1 span { display: block; }
+      .intro p { font-size: 14px; }
+      .art { width: 40%; top: 30px; right: -1%; transform: none; }
+      header::before { inset: 0 0 auto auto; height: 140px; }
+      .board { padding: 16px 14px; border-radius: 17px; }
+      .toolbar { margin-bottom: 17px; }
+      #activity { gap: 8px; font-size: 13px; }
+      #builder, .actions { width: 100%; }
+      #builder { justify-content: space-between; }
+      #limit { font-size: 16px; width: 48%; }
+      .primes { flex: 1; min-width: 0; }
+      label, .control { font-size: 14px; }
+      .legend { justify-content: space-between; gap: 6px; width: 100%; }
+      .under-grid { font-size: 12px; justify-content: center; margin-top: 18px; }
+      .key { display: grid; grid-template-columns: auto 1fr; gap: 4px; align-items: center; }
+      .key b { grid-column: 1 / -1; text-align: center; font-size: 15px; }
+      .sample { width: 13px; height: 13px; border-radius: 4px; }
+      .info { font-size: 14px; }
+    }
+    @media (max-width: 480px) {
+      .inputs { flex-wrap: wrap; }
+    }
+    @media (max-width: 410px) {
+      .control { padding: 0 10px; font-size: 13px; }
+      .inputs, .actions { gap: 7px; }
+      label { font-size: 13px; }
+      .pager { gap: 6px; font-size: 12px; }
+      .pager button { padding: 0 7px; }
+      #range { text-align: center; max-width: 48%; }
+      .board { padding-inline: 12px; }
+    }
+    @media (max-width: 380px) {
+      .art { top: 36px; }
+      .key { font-size: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+    }
+    @media (forced-colors: active) {
+      .selected { outline: 3px solid Highlight; outline-offset: -4px; }
+      .crossed::before, .crossed::after { forced-color-adjust: none; background: ButtonText; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="intro">
+        <div class="topic">
+          <svg width="21" height="21" viewBox="0 0 21 21" aria-hidden="true" fill="currentColor">
+            <circle cx="3" cy="3" r="2.5"/><circle cx="10.5" cy="3" r="2.5"/><circle cx="18" cy="3" r="2.5" fill="#e3a736"/>
+            <circle cx="3" cy="10.5" r="2.5"/><circle cx="10.5" cy="10.5" r="2.5" fill="#9ec7b6"/><circle cx="18" cy="10.5" r="2.5"/>
+            <circle cx="3" cy="18" r="2.5" fill="#9ec7b6"/><circle cx="10.5" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>
+          </svg>
+          Number theory
+        </div>
+        <h1>Sieve of <span>Eratosthenes</span></h1>
+        <p>Click a number to highlight it and cross out its larger multiples.</p>
+      </div>
+
+      <svg class="art" viewBox="0 0 340 210" aria-hidden="true" fill="none" stroke="#164e40" stroke-linejoin="round" stroke-linecap="round">
+        <defs>
+          <pattern id="mesh" patternUnits="userSpaceOnUse" width="20" height="9">
+            <path d="M0 0L20 9M0 9L20 0" stroke="#31765f" stroke-width=".85"/>
+          </pattern>
+          <pattern id="edge" patternUnits="userSpaceOnUse" width="4" height="6">
+            <path d="M1 0V6" stroke="#d0edcc" stroke-width=".8" opacity=".55"/>
+          </pattern>
+          <linearGradient id="rim">
+            <stop stop-color="#0a5144"/>
+            <stop offset=".24" stop-color="#4c9a77"/>
+            <stop offset=".57" stop-color="#15715a"/>
+            <stop offset="1" stop-color="#073c34"/>
+          </linearGradient>
+          <linearGradient id="inside" x2="0" y2="1">
+            <stop stop-color="#c6e4cd"/><stop offset="1" stop-color="#f5f9eb"/>
+          </linearGradient>
+          <clipPath id="opening"><ellipse cx="171" cy="110" rx="106" ry="32"/></clipPath>
+          <path id="band" d="M57 110a114 38 0 0 0 228 0l-5 19a109 37 0 0 1-218 0Z"/>
+          <path id="star" d="M0-8C0-2 2 0 7 0C2 0 0 2 0 8C0 2-2 0-7 0C-2 0 0-2 0-8Z"/>
+        </defs>
+        <g stroke-width="1.3" stroke-dasharray="3 5" opacity=".7">
+          <path d="M120 140v41M173 154v43M228 129v49M261 117v36"/>
+          <path d="M90 49v39M140 15v56M202 29v54M247 14v51"/>
+        </g>
+        <g transform="rotate(-10 171 110)" stroke-width="1.6">
+          <use href="#band" fill="url(#rim)"/>
+          <use href="#band" fill="url(#edge)"/>
+          <path d="M62 124a109 37 0 0 0 218 0" stroke="#aadbb8" stroke-width="1"/>
+          <ellipse cx="171" cy="110" rx="114" ry="38" fill="#edf6e2"/>
+          <ellipse cx="171" cy="110" rx="106" ry="32" fill="#84b79a"/>
+          <g clip-path="url(#opening)">
+            <ellipse cx="171" cy="127" rx="107" ry="38" fill="url(#inside)" stroke-width="1"/>
+            <ellipse cx="171" cy="127" rx="107" ry="38" fill="url(#mesh)" stroke-width="1"/>
+          </g>
+          <ellipse cx="171" cy="110" rx="106" ry="32"/>
+        </g>
+        <path d="M90 94v20M140 66v48M202 79v20M247 55v35" stroke-dasharray="2 4" stroke-width="1.3"/>
+        <g stroke-width="1.5">
+          <circle cx="90" cy="78" r="14" fill="#b9e2bc"/>
+          <circle cx="140" cy="43" r="21" fill="#087357"/>
+          <circle cx="202" cy="59" r="17" fill="#ffce65"/>
+          <circle cx="247" cy="40" r="10" fill="#a2d6b4"/>
+          <circle cx="173" cy="181" r="7" fill="#ffce65"/>
+          <circle cx="120" cy="185" r="4" fill="#9cd3b3"/>
+          <circle cx="228" cy="163" r="6" fill="#167759"/>
+          <circle cx="269" cy="124" r="3.5" fill="#ffce65"/>
+          <circle cx="51" cy="103" r="4" fill="#ffce65"/>
+          <circle cx="176" cy="76" r="3.5" fill="#126d54"/>
+        </g>
+        <g stroke="none" fill="#113f33" text-anchor="middle" font-family="Georgia,serif" font-weight="bold">
+          <text x="90" y="84" font-size="18">5</text>
+          <text x="140" y="52" fill="white" font-size="27">2</text>
+          <text x="202" y="66" font-size="22">3</text>
+        </g>
+        <g stroke="#fff" stroke-width="2" opacity=".7">
+          <path d="M125 38q2-7 9-10M191 54q1-4 6-6M81 75q1-4 5-5M241 38q1-3 4-4"/>
+        </g>
+        <use href="#star" x="54" y="58" fill="#fbc659"/>
+        <use href="#star" x="285" y="42" fill="#126d54"/>
+        <use href="#star" x="298" y="126" fill="#fbc659"/>
+        <path d="M70 170h9m-4.5-4.5v9M170 31h8m-4-4v8M306 81h9m-4.5-4.5v9" stroke-width="1.5"/>
+      </svg>
+    </header>
+
+    <section class="board" aria-label="Interactive sieve">
+      <div class="toolbar">
+        <div class="inputs" id="builder">
+          <label for="limit">Upper limit (<i>n</i>)</label>
+          <input id="limit" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="100" required aria-describedby="error">
+        </div>
+        <div class="actions">
+          <button type="button" class="control primes" id="primes">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path id="prime-icon" d="m2 12.5 4.5 4.6L16 6.9M11.5 15.5l1.5 1.6 9.4-10.2"/></svg>
+            <span id="prime-label">Select all primes</span>
+          </button>
+          <button type="button" class="control reset" id="reset">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4v5h5M4 9a8.5 8.5 0 1 1 .6 7.1"/></svg>
+            Reset
+          </button>
+        </div>
+      </div>
+      <p class="error" id="error" role="alert" hidden></p>
+      <div id="activity" hidden>
+        <span id="message"></span>
+        <progress id="progress" aria-label="Primes processed" hidden></progress>
+        <button type="button" id="finish" hidden>Finish now</button>
+      </div>
+      <nav class="pager" aria-label="Number ranges" hidden>
+        <button type="button" class="control" id="previous">Previous</button>
+        <span id="range"></span>
+        <button type="button" class="control" id="next">Next</button>
+        <div class="inputs" id="jump">
+          <label for="target">Go to number</label>
+          <input type="number" id="target" inputmode="numeric" min="1" required>
+          <button class="control" id="go" type="button">Go</button>
+        </div>
+      </nav>
+      <div id="numbers" role="group" aria-label="Numbers" aria-describedby="directions">
+        <p style="grid-column: 1 / -1">This page needs JavaScript. If the grid doesn’t appear, open the saved HTML file in a browser with JavaScript enabled.</p>
+      </div>
+      <span class="sr-only" id="directions">Move with the arrow keys. Press Enter or Space to highlight a number and cross out its larger multiples.</span>
+      <div class="under-grid">
+        <div class="legend">
+          <span class="key"><span class="sample"></span>Unmarked <b id="unmarked">100</b></span>
+          <span class="key"><span class="sample selected"></span>Highlighted <b id="highlighted">0</b></span>
+          <span class="key"><span class="sample crossed"></span>Crossed out <b id="crossed">0</b></span>
+        </div>
+        <button type="button" class="info" id="help">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5M12 7.5v.2" stroke-width="2.5"/></svg>
+          How it works
+        </button>
+      </div>
+      <div class="sr-only" id="status" role="status"></div>
+    </section>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <button class="close" type="button" aria-label="Close instructions">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg>
+      </button>
+      <h2 id="guide-title">How it works</h2>
+      <p>Enter a new upper limit to redraw the grid automatically and clear all marks.</p>
+      <p>Start with <strong>2</strong>. Its larger multiples (4, 6, 8, …) get crossed out. Next, click <strong>3</strong> to cross out 6, 9, 12, …</p>
+      <p>Keep choosing the next number that hasn’t been crossed out. Once its square exceeds the upper limit, every uncrossed number above 1 is prime.</p>
+      <p><strong>Select all primes</strong> highlights one prime every half second and keeps your earlier marks. You can pause, resume, or finish immediately. <strong>Reset</strong> stops the sequence and clears the grid.</p>
+      <p>You can click any number, even a crossed-out one. A number can be both highlighted and crossed out. The number 1 is neither prime nor composite. Clicking it crosses out every larger number.</p>
+    </dialog>
+  </main>
+
+  <script>
+    'use strict';
+    const byId = id => document.getElementById(id);
+    const limit = byId('limit');
+    const grid = byId('numbers');
+    const guide = byId('guide');
+    const maximum = Number(limit.max);
+    const SELECTED = 1, CROSSED = 2;
+    const stepDelay = 500;
+    const readyIcon = byId('prime-icon').getAttribute('d');
+    const format = value => value.toLocaleString('en-US');
+    let n, marks, first, pageSize;
+    let selectedCount, crossedCount, untouchedCount;
+    let run = null;
+    let pendingUpdate;
+
+    function clearError() {
+      byId('error').hidden = true;
+      limit.removeAttribute('aria-invalid');
+    }
+
+    function showCounts(message) {
+      byId('unmarked').textContent = format(untouchedCount);
+      byId('highlighted').textContent = format(selectedCount);
+      byId('crossed').textContent = format(crossedCount);
+      byId('status').textContent = message + ' ' + format(selectedCount) +
+        ' highlighted, ' + format(crossedCount) + ' crossed out.';
+    }
+
+    function paint(button, value) {
+      const selected = !!(marks[value] & SELECTED);
+      const crossed = !!(marks[value] & CROSSED);
+      button.classList.toggle('selected', selected);
+      button.classList.toggle('crossed', crossed);
+      button.classList.toggle('current', run !== null && run.current === value);
+      button.setAttribute('aria-pressed', selected);
+      button.setAttribute('aria-label', value + (crossed ? ', crossed out' : ''));
+    }
+
+    function drawPage(start) {
+      first = start;
+      const last = Math.min(n, first + pageSize - 1);
+      document.querySelector('.pager').hidden = pageSize >= n;
+      byId('previous').disabled = first === 1;
+      byId('next').disabled = last === n;
+      byId('range').textContent = format(first) + '–' + format(last) + ' of ' + format(n);
+      grid.setAttribute('aria-label', 'Numbers ' + first + ' to ' + last);
+      grid.style.setProperty('--digits', String(last).length);
+      const fragment = document.createDocumentFragment();
+      for (let i = first; i <= last; i++) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.tabIndex = i === first ? 0 : -1;
+        button.className = 'number';
+        button.textContent = i;
+        paint(button, i);
+        fragment.append(button);
+      }
+      grid.replaceChildren(fragment);
+    }
+
+    function generate(value) {
+      clearTimeout(pendingUpdate);
+      stopRun();
+      byId('activity').hidden = true;
+      n = value;
+      // Larger sieves use smaller squares. CSS handles the available width.
+      const idealSize = Math.min(82, Math.max(33, 54 * (100 / n) ** .3));
+      grid.style.setProperty('--ideal', idealSize + 'px');
+      if (limit.valueAsNumber !== n) limit.value = n;
+      clearError();
+      marks = new Uint8Array(n + 1);
+      selectedCount = crossedCount = 0;
+      untouchedCount = n;
+      // Keep very large ranges usable without creating millions of DOM elements.
+      pageSize = n > 10000 ? 1000 : n;
+      byId('target').max = n;
+      byId('target').value = '';
+      drawPage(1);
+      showCounts('Generated numbers 1 to ' + format(n) + '.');
+    }
+
+    // Each mark is independent. A previously crossed-out button can still light up.
+    function mark(i, flag) {
+      if (marks[i] & flag) return;
+      if (marks[i] === 0) untouchedCount--;
+      marks[i] |= flag;
+      if (flag === SELECTED) selectedCount++;
+      else crossedCount++;
+      if (i >= first && i < first + pageSize) paint(grid.children[i - first], i);
+    }
+
+    function press(k) {
+      if (marks[k] & SELECTED) return;
+      mark(k, SELECTED);
+      for (let i = 2 * k; i <= n; i += k) mark(i, CROSSED);
+    }
+
+    function feedback(message) {
+      byId('message').textContent = message;
+      byId('activity').hidden = false;
+    }
+
+    function setPrimeControl(label, icon) {
+      byId('prime-label').textContent = label;
+      byId('prime-icon').setAttribute('d', icon);
+    }
+
+    function stopRun() {
+      if (!run) return;
+      clearTimeout(run.timer);
+      grid.querySelector('.current')?.classList.remove('current');
+      run = null;
+      byId('progress').hidden = byId('finish').hidden = true;
+      setPrimeControl('Select all primes', readyIcon);
+    }
+
+    function completeRun() {
+      const total = run.total;
+      stopRun();
+      const message = total === 1 ? 'Highlighted the only prime, 2.' :
+        'Highlighted all ' + format(total) + ' primes through ' + format(n) + '.';
+      feedback(message);
+      showCounts(message);
+    }
+
+    function stepPrime() {
+      const p = run.next;
+      grid.querySelector('.current')?.classList.remove('current');
+      run.current = p;
+      press(p);
+      // Show the current step even when this prime was highlighted manually.
+      if (p >= first && p < first + pageSize) grid.children[p - first].classList.add('current');
+      run.done++;
+      byId('progress').value = run.done;
+      if (run.done === run.total) {
+        completeRun();
+        return;
+      }
+      const message = 'Prime ' + format(p) + ' · ' + format(run.done) + ' of ' + format(run.total);
+      feedback(message);
+      showCounts(message);
+      do { run.next++; } while (run.composite[run.next]);
+      run.timer = setTimeout(stepPrime, stepDelay);
+    }
+
+    function selectPrimes() {
+      if (run && run.timer !== null) {
+        clearTimeout(run.timer);
+        run.timer = null;
+        setPrimeControl('Resume', 'M7 4v16l12-8Z');
+        feedback('Paused at prime ' + format(run.current) + '.');
+        return;
+      }
+      if (!run) {
+        if (!applyLimit()) return;
+        if (n === 1) {
+          feedback('There are no primes up to 1.');
+          showCounts(byId('message').textContent);
+          return;
+        }
+        startRun();
+      }
+      setPrimeControl('Pause', 'M8 5v14M16 5v14');
+      stepPrime();
+    }
+
+    function startRun() {
+      // Sieve independently of clicks, so even a click on 1 cannot hide primes.
+      const composite = new Uint8Array(n + 1);
+      let total = n - 1;
+      for (let p = 2; p * p <= n; p++) {
+        if (composite[p]) continue;
+        for (let i = p * p; i <= n; i += p) {
+          if (!composite[i]) total--;
+          composite[i] = 1;
+        }
+      }
+      run = {composite, total, next: 2, current: 0, done: 0, timer: null};
+      byId('progress').max = total;
+      byId('progress').hidden = byId('finish').hidden = false;
+    }
+
+    function finishNow() {
+      if (!run) return;
+      // Every composite is a larger multiple of at least one prime.
+      for (let i = run.next; i <= n; i++) {
+        mark(i, run.composite[i] ? CROSSED : SELECTED);
+      }
+      completeRun();
+    }
+
+    function applyLimit(rebuild = false) {
+      clearTimeout(pendingUpdate);
+      const value = limit.valueAsNumber;
+      if (!Number.isInteger(value) || value < 1 || value > maximum) {
+        byId('error').textContent = 'Enter a whole number between 1 and ' + format(maximum) + '.';
+        byId('error').hidden = false;
+        limit.setAttribute('aria-invalid', 'true');
+        return false;
+      }
+      if (rebuild || n !== value) generate(value);
+      return true;
+    }
+
+    // Let a burst of typing finish before building a large grid.
+    limit.addEventListener('input', () => {
+      clearTimeout(pendingUpdate);
+      clearError();
+      if (limit.value || limit.validity.badInput) pendingUpdate = setTimeout(applyLimit, 150);
+    });
+    limit.addEventListener('blur', () => applyLimit());
+    limit.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      applyLimit(true);
+    });
+    // Some embedded previews allow scripts but block form submission.
+    function bindAction(input, button, action) {
+      button.addEventListener('click', action);
+      input.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        action();
+      });
+    }
+    // Keep the whole grid one Tab stop, even when it has thousands of buttons.
+    grid.addEventListener('focusin', event => {
+      grid.querySelector('[tabindex="0"]').tabIndex = -1;
+      event.target.tabIndex = 0;
+    });
+    grid.addEventListener('keydown', event => {
+      const index = Number(event.target.textContent) - first;
+      const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+      const positions = {
+        ArrowLeft: index - 1, ArrowRight: index + 1,
+        ArrowUp: index - columns, ArrowDown: index + columns,
+        Home: 0, End: grid.childElementCount - 1
+      };
+      if (Object.hasOwn(positions, event.key)) {
+        event.preventDefault();
+        grid.children[positions[event.key]]?.focus();
+      }
+    });
+    grid.addEventListener('click', event => {
+      const button = event.target.closest('.number');
+      if (!button) return;
+      const k = Number(button.textContent);
+      press(k);
+      showCounts('Highlighted ' + k + '.');
+    });
+    byId('primes').addEventListener('click', selectPrimes);
+    byId('finish').addEventListener('click', finishNow);
+    byId('reset').addEventListener('click', () => generate(n));
+    byId('previous').addEventListener('click', () => drawPage(first - pageSize));
+    byId('next').addEventListener('click', () => drawPage(first + pageSize));
+    bindAction(byId('target'), byId('go'), () => {
+      if (!byId('target').reportValidity()) return;
+      const target = byId('target').valueAsNumber;
+      if (target < first || target >= first + pageSize) {
+        drawPage(Math.floor((target - 1) / pageSize) * pageSize + 1);
+      }
+      const button = grid.children[target - first];
+      button.focus({preventScroll: true});
+      button.scrollIntoView({block: 'center'});
+    });
+    byId('help').addEventListener('click', () => guide.showModal());
+    guide.querySelector('.close').addEventListener('click', () => guide.close());
+    generate(100);
+  </script>
+</body>
+</html>
